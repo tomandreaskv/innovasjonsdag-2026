@@ -29,6 +29,14 @@
 | 16:23 | Gjenoppbygging fra kode i nytt workspace `kind2` | `terraform workspace new kind2`, `terraform apply` | **16 ressurser opprettet på ca. 1 s** i tom Zabbix, samme IDer som første gang. IaC gjenskaper hele miljøet |
 | 16:25 | Persistens for PostgreSQL lagt til | `envs/local/zabbix-server-values.yaml` (`postgresql.persistence`, verdier fra chartets kind-eksempel) | Ikke kjørt ennå: krever `helm uninstall zabbix` og ny `helm upgrade --install` |
 | 08:51 (18.12) | Cluster bygget på nytt med NodePort i stedet for port-forward | `extraPortMappings` i `kind-config.yaml`, `zabbixWeb.service.nodePort: 30088`, Mailpit NodePort 30025 | **Virker**: `localhost:8888` og `localhost:8025` svarer 200 uten port-forward. MetalLB vurdert og forkastet: Docker Desktop på Mac gjør IP-ene i kind-nettverket utilgjengelige fra verten (ikke testet) |
+| 09:43 (18.12) | `kind-up.sh` på Linux uten Docker-tilgang (annen deltaker, podman 4.9.3, rootless, cgroup v2) | `bash ./kind-up.sh` | `permission denied` mot `/var/run/docker.sock`. Aliaset `podman=docker` virker ikke, fordi kind starter `docker` som egen prosess |
+| 09:45 | Skriptet velger runtime selv: `docker` hvis `docker info` virker, ellers `podman`. Setter `KIND_EXPERIMENTAL_PROVIDER` | `envs/local/kind-up.sh` | Kan overstyres med `KIND_EXPERIMENTAL_PROVIDER=docker\|podman` |
+| 09:46 | Nytt forsøk med podman | `bash envs/local/kind-up.sh` | Feilet i «Preparing nodes»: `could not find a log line that matches "Reached target .*Multi-User System.*"`. Cgroup-delegering (`cpu memory pids`) var i orden |
+| 09:55 | `fs.inotify.max_user_instances` var 128 | `cat /proc/sys/fs/inotify/max_user_instances` | Satt til 512 (`sysctl`, og `/etc/sysctl.d/99-kind.conf` for å beholde). Med 5 noder med systemd er 128 for lavt |
+| 09:56 | `kind create cluster --retain` | `kind create cluster --config envs/local/kind-config.yaml --retain -v 1` | **OK** med 512. `udevd`-feil i node-loggen er støy i rootless podman og stopper ikke noden |
+| 10:00 | Full kjøring av `kind-up.sh` med podman | `bash envs/local/kind-up.sh` | **OK**: kind, Zabbix (chart 8.0.1), Mailpit og `zabbix-k8s` (proxy `zabbix-proxy-sqlite3:alpine-8.0.0`) rullet ut, alle rollouts grønne |
+| 10:06 | `terraform apply` i `providers/tpretz` mot clusteret | `terraform init && terraform workspace new <navn> && terraform apply` | **16 ressurser opprettet**, ingen feil. Provider: lokalt bygd fork (`tpretz/zabbix` i `~/tf-dev`, commit 87d7ecd på `v2`) |
+| 10:07 | `terraform plan` etter apply | `terraform plan -detailed-exitcode` | **No changes**, exit 0 (idempotent) |
 
 ## Avvik fra planen
 
@@ -36,6 +44,7 @@
 - `zabbixProxy.env` i det offisielle chartet er en liste. Helm erstatter lister i sin helhet, så alle standardverdiene måtte tas med i [envs/local/zabbix-k8s-values.yaml](../envs/local/zabbix-k8s-values.yaml).
 - Terraform for kind ble lagt i `providers/tpretz/` (`kubernetes.tf`) med egen workspace `kind`, ikke i en egen `providers/kind/`-mappe.
 - Ved første forsøk ble `terraform init`/`workspace new` kjørt i repo-roten. Rotmappen ble ryddet.
+- `kind-up.sh` støtter nå podman i tillegg til Docker. På Linux med rootless podman må `fs.inotify.max_user_instances` være minst 512 (default 128 gir feil i «Preparing nodes»).
 
 ## Resultat
 

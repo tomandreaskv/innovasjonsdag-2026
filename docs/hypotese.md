@@ -98,5 +98,5 @@ _Fylles ut etter testing._
 | Hypotese | Ja/Nei | Observasjoner |
 |----------|--------|---------------|
 | 1. IaC | Delvis (plan 01) | `tpretz` fungerer mot 8.0 og er idempotent for hostgroup, templategroup, template, item, host og trigger. `action` mangler (bidrag i plan 02). `elastic-infra` fungerer ikke mot 8.0 (`auth`-parameter avvist). |
-| 3. Kubernetes | | |
+| 3. Kubernetes | Delvis (plan 03) | kind (Docker og podman), Zabbix 8.0 og proxy bygges med `kind-up.sh`. `terraform apply` gir 16 ressurser og er idempotent. Varsel og recovery til Mailpit verifisert. S1–S4 og dataflyt fra *Kubernetes Cluster by HTTP* er ikke ferdig verifisert, se [logs/03-kubernetes.md](../logs/03-kubernetes.md). |
 | APM/tracing | | |
