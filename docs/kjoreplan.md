@@ -17,7 +17,7 @@ Denne kjøreplanen omfatter kun lokale miljøer: Docker Compose og, som det stø
 | 1 | Evaluere Terraform-providere (`tpretz/zabbix`, `elastic-infra/zabbix`) | Lokal Docker Compose | 1 | [01-provider.md](../plans/01-provider.md) | - |
 | 2 | IaC-test: hostgrupper, template, hosts, trigger, action. Idempotenstest | Lokal Docker Compose | 1 | `plans/02-iac.md` (skrives etter fase 1) | 1 |
 | 3 | Kubernetes-monitorering med *Kubernetes Cluster by HTTP* | Lokalt kind-cluster | 3 | `plans/03-kubernetes.md` | 2 |
-| 4 | APM/tracing med OTLP, proxy og ClickHouse | Lokal Docker Compose (+ kind) | APM | `plans/04-apm.md` | 2 |
+| 4 | APM/tracing med OTLP, proxy og ClickHouse | Lokalt kind-cluster | APM | [04-apm.md](../plans/04-apm.md) | 3 |
 | 5 | Oppsummering og anbefaling mot Mimir, Loki, Tempo og Grafana | - | alle | `plans/05-oppsummering.md` | 2 og minst én av 3 og 4 |
 
 Fase 3 og 4 kan gå parallelt hvis vi er flere. Ikke start fase 3 og 4 før IaC-delen fra fase 2 er idempotent.
