@@ -1,0 +1,45 @@
+# Verdier for open-telemetry/opentelemetry-collector (release "otel-collector", namespace "monitoring").
+# Se plans/04-apm.md, steg 3.
+#   helm repo add open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts
+#   helm upgrade --install otel-collector open-telemetry/opentelemetry-collector -n monitoring \
+#     -f envs/local/apm-collector-values.yaml
+# Ikke verifisert: eksporter-navnet. Zabbix-guiden bruker "otlp_grpc/zabbix". Eldre Collector-versjoner
+# kaller den "otlp/zabbix". Presets og image-navn må sjekkes mot chartversjonen som installeres.
+mode: daemonset
+fullnameOverride: otel-collector
+
+image:
+  # k8s-distribusjonen har filelog, kubeletstats og k8sattributes
+  repository: otel/opentelemetry-collector-k8s
+
+service:
+  enabled: true
+
+presets:
+  logsCollection:
+    enabled: true
+  kubernetesAttributes:
+    enabled: true
+  kubeletMetrics:
+    enabled: true
+
+config:
+  receivers:
+    kubelet_stats:
+      # kind: kubelet-sertifikatet har ingen IP-SAN
+      insecure_skip_verify: true
+  exporters:
+    otlp_grpc/zabbix:
+      endpoint: apm-proxy.monitoring.svc:4317
+      tls:
+        insecure: true
+      sending_queue:
+        batch:
+  service:
+    pipelines:
+      traces:
+        exporters: [otlp_grpc/zabbix]
+      metrics:
+        exporters: [otlp_grpc/zabbix]
+      logs:
+        exporters: [otlp_grpc/zabbix]

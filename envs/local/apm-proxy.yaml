@@ -1,0 +1,59 @@
+# Zabbix proxy med APM-collector (OTLP/gRPC på 4317). Se plans/04-apm.md, steg 2.
+# Proxyen "apm-proxy" må først opprettes i Zabbix (aktiv, med APM-fane) og den globale
+# datakilden (ClickHouse) må være satt. ZBX_APMLISTENIP, ZBX_APMLISTENPORT og ZBX_STARTAPMCOLLECTOR er
+# verifisert mot imaget (zabbix_proxy_apm.conf og zabbix_proxy_forks.conf). Uten TelemetryProvider
+# skriver proxyen til den globale datakilden fra Zabbix-web.
+apiVersion: v1
+kind: Service
+metadata:
+  name: apm-proxy
+  namespace: monitoring
+spec:
+  selector:
+    app: apm-proxy
+  ports:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: 4317
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: apm-proxy
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: apm-proxy
+  template:
+    metadata:
+      labels:
+        app: apm-proxy
+    spec:
+      containers:
+        - name: zabbix-proxy
+          image: docker.io/zabbix/zabbix-proxy-sqlite3:alpine-8.0.0
+          env:
+            - name: ZBX_PROXYMODE
+              value: "0"
+            - name: ZBX_HOSTNAME
+              value: apm-proxy
+            - name: ZBX_SERVER_HOST
+              value: zabbix-zabbix-server.monitoring.svc:10051
+            - name: ZBX_STARTAPMCOLLECTOR
+              value: "1"
+            - name: ZBX_APMLISTENIP
+              value: 0.0.0.0
+            - name: ZBX_APMLISTENPORT
+              value: "4317"
+            - name: ZBX_PROXYCONFIGFREQUENCY
+              value: "10"
+          ports:
+            - name: otlp-grpc
+              containerPort: 4317
+          resources:
+            requests:
+              memory: 128Mi
+            limits:
+              memory: 512Mi

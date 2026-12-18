@@ -28,3 +28,9 @@ variable "kube_template" {
   type        = string
   default     = "Kubernetes Cluster by HTTP"
 }
+
+variable "apm_latency_max_ms" {
+  description = "Terskel for p95 span-latens (ms) før trigger slår ut"
+  type        = number
+  default     = 500
+}

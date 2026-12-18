@@ -99,4 +99,4 @@ _Fylles ut etter testing._
 |----------|--------|---------------|
 | 1. IaC | Delvis (plan 01) | `tpretz` fungerer mot 8.0 og er idempotent for hostgroup, templategroup, template, item, host og trigger. `action` mangler (bidrag i plan 02). `elastic-infra` fungerer ikke mot 8.0 (`auth`-parameter avvist). |
 | 3. Kubernetes | Delvis (plan 03) | kind (Docker og podman), Zabbix 8.0 og proxy bygges med `kind-up.sh`. `terraform apply` gir 16 ressurser og er idempotent. Varsel og recovery til Mailpit verifisert. S1–S4 og dataflyt fra *Kubernetes Cluster by HTTP* er ikke ferdig verifisert, se [logs/03-kubernetes.md](../logs/03-kubernetes.md). |
-| APM/tracing | | |
+| APM/tracing | Ja (plan 04) | OTLP fra demo-appen via Collector og apm-proxy til ClickHouse. Traces, metrikker og logger vises i APM-menyen. Trigger på *telemetry query* varslet til Mailpit ved feilende spans. IaC: `tpretz` mangler item-typen, så vi la til `zabbix_item_telemetry` i forken. Items, dependent items, triggere og proxy er idempotente. Datakilde (ClickHouse), proxyens APM-fane og dashboards settes manuelt. Se [logs/04-apm.md](../logs/04-apm.md). |

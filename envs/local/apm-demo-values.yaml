@@ -1,0 +1,22 @@
+# Verdier for open-telemetry/opentelemetry-demo (release "otel-demo", namespace "otel-demo").
+# Se plans/04-apm.md, steg 3.
+#   helm repo add open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts
+#   helm upgrade --install otel-demo open-telemetry/opentelemetry-demo -n otel-demo --create-namespace \
+#     -f envs/local/apm-demo-values.yaml
+# Demoens egen Collector og observability-verktøy er av, så appene sender til vår Collector i "monitoring".
+# Nøklene er sjekket mot chart 0.43.1 (demo 3.2.0).
+opentelemetry-collector:
+  enabled: false
+jaeger:
+  enabled: false
+prometheus:
+  enabled: false
+grafana:
+  enabled: false
+opensearch:
+  enabled: false
+
+default:
+  envOverrides:
+    - name: OTEL_COLLECTOR_NAME
+      value: otel-collector.monitoring.svc

@@ -1,0 +1,37 @@
+# Engangsjobb som oppretter otel-tabellene i ClickHouse med Zabbix sine skript (release/8.0).
+# Kjør etter at apm-clickhouse.yaml er Ready. Se plans/04-apm.md, steg 1.
+# Skriptene trenger bash og curl, og hentes fra git.zabbix.com. Retention 7 dager (-t 604800).
+# Jobben kan ikke kjøres to ganger uten å slette den først: kubectl delete job clickhouse-otel-schema -n monitoring
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: clickhouse-otel-schema
+  namespace: monitoring
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: schema
+          image: docker.io/library/alpine:3.20
+          env:
+            - name: CH_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: clickhouse
+                  key: password
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              apk add --no-cache bash curl >/dev/null
+              until curl -sf http://clickhouse:8123/ping; do sleep 3; done
+              base=https://git.zabbix.com/projects/ZBX/repos/zabbix/raw/database/clickhouse
+              mkdir -p /tmp/ch && cd /tmp/ch
+              for f in clickhouse.sh otel_all.sh otel_logs_schema.sh otel_traces_schema.sh otel_metrics_schema.sh; do
+                curl -sSfL -o "$f" "$base/$f?at=refs/heads/release/8.0"
+                chmod +x "$f"
+              done
+              ./otel_all.sh -s http://clickhouse:8123 -d otel -u zabbix -p "$CH_PASSWORD" -t 604800
+              curl -sS -u "zabbix:$CH_PASSWORD" http://clickhouse:8123 --data-binary 'SHOW TABLES FROM otel'
