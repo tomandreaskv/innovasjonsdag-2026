@@ -1,0 +1,12 @@
+.env
+.env.kind
+.dev.tfrc
+*.tfvars
+!*.tfvars.example
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+crash.log
+# Rå API-utskrifter som kan inneholde hemmeligheter. Redigeres før de limes i logs/
+tmp/

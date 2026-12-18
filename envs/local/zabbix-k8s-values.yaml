@@ -1,0 +1,21 @@
+# Overstyringer for det offisielle zabbix-helm-chart (release "zabbix-k8s", namespace "monitoring").
+# env er en liste i dette chartet, og Helm erstatter lister i sin helhet.
+# Derfor er alle standardverdiene med (lest fra Helm-advarselen), og bare ZBX_SERVER_HOST er endret.
+# Se plans/03-kubernetes.md.
+zabbixProxy:
+  enabled: true
+  env:
+    - name: ZBX_PROXYMODE
+      value: "0"
+    - name: ZBX_HOSTNAME
+      value: zabbix-proxy
+    - name: ZBX_SERVER_HOST
+      value: zabbix-zabbix-server.monitoring.svc:10051
+    - name: ZBX_DEBUGLEVEL
+      value: "3"
+    - name: ZBX_CACHESIZE
+      value: 128M
+    - name: ZBX_STARTJAVAPOLLERS
+      value: "0"
+    - name: ZBX_PROXYCONFIGFREQUENCY
+      value: "10"

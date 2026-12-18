@@ -1,0 +1,24 @@
+# Kind-cluster for fase 3 (plan 03): 3 control-plane + 2 worker.
+# Opprettes manuelt: kind create cluster --config envs/local/kind-config.yaml
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: zabbix-test
+nodes:
+  # Portene åpnes mot verten, så port-forward ikke trengs:
+  #   localhost:8888 -> Zabbix web (NodePort 30088), localhost:8025 -> Mailpit UI (NodePort 30025)
+  # NodePort nås via alle nodene, så det holder å mappe dem på én node.
+  # extraPortMappings kan bare settes når clusteret opprettes.
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30088
+        hostPort: 8888
+        listenAddress: "127.0.0.1"
+        protocol: TCP
+      - containerPort: 30025
+        hostPort: 8025
+        listenAddress: "127.0.0.1"
+        protocol: TCP
+  - role: control-plane
+  - role: control-plane
+  - role: worker
+  - role: worker

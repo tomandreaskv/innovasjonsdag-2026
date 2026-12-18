@@ -1,0 +1,18 @@
+# Overstyringer for zabbix-community/zabbix (release "zabbix", namespace "monitoring").
+# Server, web og PostgreSQL i kind. Alt annet er chartets standard (Zabbix 8.0).
+# Se plans/03-kubernetes.md. Kun lokal bruk: standardpassordet Admin/zabbix gjelder.
+postgresql:
+  enabled: true
+  # Uten persistens mistet serveren all konfigurasjon da PostgreSQL restartet (se logs/03-kubernetes.md).
+  persistence:
+    enabled: true
+    existingClaimName: false
+    storageSize: 5Gi
+zabbixServer:
+  enabled: true
+zabbixWeb:
+  enabled: true
+  service:
+    type: NodePort
+    port: 80
+    nodePort: 30088 # mappet til localhost:8888 i kind-config.yaml

@@ -1,0 +1,6 @@
+provider_installation {
+  dev_overrides {
+    "tpretz/zabbix" = "/Users/tom.vingas/tf-dev"
+  }
+  direct {}
+}

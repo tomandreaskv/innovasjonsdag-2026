@@ -1,0 +1,66 @@
+name: zabbix-sandbox
+
+services:
+  postgres:
+    image: postgres:${POSTGRES_VERSION:-17-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?sett POSTGRES_PASSWORD i .env}
+      POSTGRES_DB: zabbix
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zabbix -d zabbix"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  zabbix-server:
+    image: zabbix/zabbix-server-pgsql:${ZABBIX_TAG:-alpine-8.0-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_SERVER_HOST: postgres
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?sett POSTGRES_PASSWORD i .env}
+      POSTGRES_DB: zabbix
+    ports:
+      - "${ZABBIX_SERVER_PORT:-10051}:10051"
+
+  zabbix-web:
+    image: zabbix/zabbix-web-nginx-pgsql:${ZABBIX_TAG:-alpine-8.0-latest}
+    restart: unless-stopped
+    depends_on:
+      - zabbix-server
+    environment:
+      ZBX_SERVER_HOST: zabbix-server
+      DB_SERVER_HOST: postgres
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?sett POSTGRES_PASSWORD i .env}
+      POSTGRES_DB: zabbix
+      PHP_TZ: Europe/Oslo
+    ports:
+      - "${ZABBIX_WEB_PORT:-8080}:8080"
+
+  zabbix-agent2:
+    image: zabbix/zabbix-agent2:${ZABBIX_TAG:-alpine-8.0-latest}
+    restart: unless-stopped
+    depends_on:
+      - zabbix-server
+    environment:
+      ZBX_HOSTNAME: zabbix-agent2
+      ZBX_SERVER_HOST: zabbix-server
+
+  # Lokal SMTP-mottaker for å teste varsling. Web-UI på 8025, SMTP på 1025.
+  mailpit:
+    image: axllent/mailpit:${MAILPIT_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_WEB_PORT:-8025}:8025"
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+
+volumes:
+  postgres-data:
