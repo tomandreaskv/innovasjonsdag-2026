@@ -7,7 +7,22 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
 
-for cmd in kind kubectl helm docker; do
+# Container-runtime for kind: auto-detekteres (docker hvis den fungerer, ellers podman).
+# Kan overstyres med KIND_EXPERIMENTAL_PROVIDER=docker|podman.
+if [ -z "${KIND_EXPERIMENTAL_PROVIDER:-}" ]; then
+  if command -v docker >/dev/null && docker info >/dev/null 2>&1; then
+    KIND_EXPERIMENTAL_PROVIDER=docker
+  elif command -v podman >/dev/null && podman info >/dev/null 2>&1; then
+    KIND_EXPERIMENTAL_PROVIDER=podman
+  else
+    echo "Fant ingen fungerende container-runtime (docker eller podman)."
+    exit 1
+  fi
+fi
+export KIND_EXPERIMENTAL_PROVIDER
+echo "Bruker container-runtime: $KIND_EXPERIMENTAL_PROVIDER"
+
+for cmd in kind kubectl helm "$KIND_EXPERIMENTAL_PROVIDER"; do
   command -v "$cmd" >/dev/null || { echo "Mangler $cmd"; exit 1; }
 done
 
